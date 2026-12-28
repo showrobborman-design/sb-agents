@@ -252,13 +252,68 @@ class Brain:
             req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={"Content-Type":"application/json",**headers})
             try:
                 with urllib.request.urlopen(req,timeout=90) as r: return json.loads(r.read().decode())
+            except urllib.error.HTTPError as e:
+                detail=""
+                try:
+                    err=json.loads(e.read().decode()).get("error",{})
+                    detail=err.get("message") or err.get("status") or ""
+                except Exception: pass
+                raise RuntimeError(info["label"]+f" HTTP {e.code}"+(": "+detail[:220] if detail else ""))
             except Exception as e:
                 raise RuntimeError(info["label"]+" error: "+str(e)[:200])
         if pid=="gemini":
-            data=post(info["base"]+f"/models/{mdl}:generateContent",
-                {"system_instruction":{"parts":[{"text":system}]},"contents":[{"parts":[{"text":text}]}]},
-                {"x-goog-api-key":key})
-            return data["candidates"][0]["content"]["parts"][0]["text"]
+            # New users/projects often cannot use older pinned models (HTTP 400/404).
+            # Try the selected model, then latest aliases, then ListModels discovery.
+            chain=[mdl,"gemini-flash-latest","gemini-3.5-flash-lite",
+                   "gemini-flash-lite-latest","gemini-3.5-flash","gemini-2.5-flash"]
+            tried=[]; last_err=None
+            def try_model(m):
+                data=post(info["base"]+f"/models/{m}:generateContent",
+                    {"system_instruction":{"parts":[{"text":system}]},
+                     "contents":[{"parts":[{"text":text}]}],
+                     "generationConfig":{"maxOutputTokens":1024}},
+                    {"x-goog-api-key":key})
+                return data["candidates"][0]["content"]["parts"][0]["text"]
+            def remember(m):
+                self.last_model=m
+                try:
+                    c=api_settings.load()
+                    if c["providers"]["gemini"].get("model")!=m:
+                        c["providers"]["gemini"]["model"]=m; api_settings.save(c)
+                except Exception: pass
+            for m in dict.fromkeys(chain):
+                tried.append(m)
+                try:
+                    out=try_model(m); remember(m); return out
+                except RuntimeError as e:
+                    last_err=e
+                    if "HTTP 400" not in str(e) and "HTTP 404" not in str(e): raise
+            # ListModels discovery: what can THIS key actually generate with?
+            try:
+                req=urllib.request.Request(info["base"]+"/models?pageSize=100",
+                    headers={"x-goog-api-key":key})
+                with urllib.request.urlopen(req,timeout=30) as r:
+                    found=json.loads(r.read().decode()).get("models",[])
+                cands=[]
+                for mm in found:
+                    name=(mm.get("name") or "").replace("models/","")
+                    if "generateContent" not in (mm.get("supportedGenerationMethods") or []): continue
+                    if any(x in name for x in ("image","tts","embedding","aqa","vision")): continue
+                    if name in tried: continue
+                    cands.append(name)
+                cands.sort(key=lambda n:(0 if "flash" in n else 1, len(n)))
+                for m in cands[:6]:
+                    tried.append(m)
+                    try:
+                        out=try_model(m); remember(m); return out
+                    except RuntimeError as e:
+                        last_err=e
+                        if "HTTP 400" not in str(e) and "HTTP 404" not in str(e): raise
+            except RuntimeError:
+                raise
+            except Exception:
+                pass
+            raise RuntimeError(str(last_err)+" | Models tried: "+", ".join(tried))
         if pid=="anthropic":
             data=post(info["base"]+"/messages",
                 {"model":mdl,"max_tokens":1024,"system":system,"messages":[{"role":"user","content":text}]},

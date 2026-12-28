@@ -5,7 +5,7 @@ BASE_DIR=os.path.dirname(os.path.abspath(__file__))
 CFG_DIR=os.path.join(os.path.expanduser("~"),".sb"); CFG=os.path.join(CFG_DIR,"api_config.json")
 PROVIDERS={
  "groq":{"label":"Groq","color":"#f97316","env":"GROQ_API_KEY","models":["openai/gpt-oss-120b","llama-3.3-70b-versatile","llama-3.1-8b-instant"],"base":"https://api.groq.com/openai/v1"},
- "gemini":{"label":"Google Gemini","color":"#4285f4","env":"GEMINI_API_KEY","models":["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.5-pro"],"base":"https://generativelanguage.googleapis.com/v1beta"},
+ "gemini":{"label":"Google Gemini","color":"#4285f4","env":"GEMINI_API_KEY","models":["gemini-flash-latest","gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-3.5-flash","gemini-2.5-flash"],"base":"https://generativelanguage.googleapis.com/v1beta"},
  "openai":{"label":"ChatGPT (OpenAI)","color":"#10a37f","env":"OPENAI_API_KEY","models":["gpt-4o-mini","gpt-4o","gpt-4.1-mini"],"base":"https://api.openai.com/v1"},
  "anthropic":{"label":"Claude (Anthropic)","color":"#d97757","env":"ANTHROPIC_API_KEY","models":["claude-sonnet-4-5","claude-haiku-4-5","claude-opus-4-5"],"base":"https://api.anthropic.com/v1"},
  "deepseek":{"label":"DeepSeek","color":"#4d6bfe","env":"DEEPSEEK_API_KEY","models":["deepseek-chat","deepseek-reasoner"],"base":"https://api.deepseek.com/v1"},
