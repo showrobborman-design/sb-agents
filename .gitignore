@@ -1,0 +1,12 @@
+.env
+jarvis.db
+audit.log
+__pycache__/
+*.pyc
+dist/
+build/
+obf/
+*.spec
+agents_pkg/notes/
+memory/*.md
+!memory/.gitkeep

@@ -1,0 +1,16 @@
+SB Agents v7.3 — what was learned from Google ADK Recipes
+(github.com/google/adk-recipes, Apache License 2.0):
+
+Learned / included as a pattern, implemented in SB's own code:
+- One main router agent that sends each task to the right specialist.
+- Separate specialist agent modules (agents_pkg/), each with its own
+  tools list, routing keywords, prompt and confirmation rules.
+- A before-tool guardrail: dangerous actions (delete, shutdown, payment)
+  need an explicit confirm code first, with an audit log.
+
+NOT included:
+- No ADK code was copied into SB. The ADK framework itself is not bundled,
+  not imported and not required to run SB.
+- No ADK sample agents, prompts or assets are used.
+
+This notice keeps the Apache 2.0 attribution for the pattern source.
