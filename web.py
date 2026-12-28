@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.8 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.9 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.8"
+SB_VERSION = "7.4.9"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.8</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.9</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -426,6 +426,16 @@ body[data-theme="3"] #city3d{display:block}
 #drawer{position:fixed;top:54px;right:12px;bottom:12px;width:min(560px,94vw);max-height:none;z-index:60;box-shadow:0 18px 50px rgba(0,0,0,.65)}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:rgba(8,25,47,.96);border:1px solid #22d3ee;color:#e0f2fe;border-radius:12px;padding:10px 18px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:80;box-shadow:0 0 24px rgba(34,211,238,.4);max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* premium Tron core drawer */
+#drawer{background:linear-gradient(165deg,rgba(8,28,52,.97),rgba(3,10,22,.98));border:1px solid #22d3ee;border-radius:18px;backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(34,211,238,.15),0 24px 70px rgba(0,0,0,.75),0 0 42px rgba(34,211,238,.22)}
+#dhead{padding:14px 18px;border-bottom:1px solid rgba(34,211,238,.35);color:#a5f3fc;letter-spacing:3px;background:linear-gradient(90deg,rgba(34,211,238,.14),transparent)}
+#dbody{padding:14px 16px}
+.coregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:6px}
+.corecard{border:1px solid rgba(34,211,238,.45);border-radius:14px;padding:14px;background:linear-gradient(160deg,rgba(14,42,72,.85),rgba(4,14,28,.9));box-shadow:inset 0 0 24px rgba(34,211,238,.08),0 0 18px rgba(34,211,238,.12)}
+.corecard h3{font-size:11px;letter-spacing:3px;color:#67e8f9;margin-bottom:10px;font-family:Consolas,monospace}
+.corecard .stat{background:rgba(34,211,238,.07);border-color:rgba(34,211,238,.4);border-radius:12px}
+.corecard .skill{background:rgba(34,211,238,.05);border-color:rgba(34,211,238,.35);border-radius:12px}
+.corebtn-nav{border-color:#22d3ee!important;color:#a5f3fc!important;box-shadow:0 0 14px rgba(34,211,238,.35)}
 @media(max-width:1050px){#left{display:none}#right{width:250px}.worker{width:46px;height:80px}}
 @media(max-width:760px){#right{display:none}.worker{width:40px;height:70px}}
 
@@ -434,20 +444,17 @@ body[data-theme="3"] #city3d{display:block}
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.8</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.9</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
-<button class="node navbtn" data-p="memory">🧠 Memory<span class="ncount" id="c-mem">–</span></button>
-<button class="node navbtn" data-p="skills">🛠️ Skills<span class="ncount" id="c-skl">–</span></button>
-<button class="node navbtn" data-p="soul">❤️ Soul<span class="ncount" id="c-sol">–</span></button>
-<button class="node navbtn" data-p="setting">⚙️ Settings</button>
+<button class="node navbtn corebtn-nav" data-p="setting">◈ Settings</button>
 <select id="vsel" title="Voice"></select>
 <button id="spk" onclick="toggleSpeak()" title="Voice on/off">🔊</button>
 <button class="navbtn" onclick="logoutSB()" title="Logout">Logout</button>
 </header>
 <main>
 <aside id="left" class="panel">
-<div class="ptitle"><span>🤖 AI AGENTS</span><span id="agcount">14</span></div>
+<div class="ptitle"><span>AI AGENTS</span><span id="agcount">14</span></div>
 <div id="agentlist"></div>
 <div style="padding:9px 12px;font-size:11px;color:#7fa8cc;border-top:1px solid #173354">Click an agent to hear who they are, then give them work below.</div>
 </aside>
@@ -465,7 +472,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.8</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.9</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -486,7 +493,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.8</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.9</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -833,7 +840,7 @@ let h='<div class="statrow"><div class="stat"><b>'+m.facts_count+'</b><span>FACT
 +'<div class="stat"><b>'+m.turns_count+'</b><span>TURNS</span></div>'
 +'<div class="stat"><b>'+m.notes_count+'</b><span>NOTES</span></div></div>';
 const facts=Object.entries(m.facts);
-if(facts.length){h+='<div style="margin-bottom:6px;color:#80ccff;letter-spacing:1px;font-size:11px">📌 Saved facts</div>';
+if(facts.length){h+='<div style="margin-bottom:6px;color:#80ccff;letter-spacing:1px;font-size:11px">SAVED FACTS</div>';
 for(const [k,v] of facts)h+='<div class="kv"><b>'+esc(k)+'</b><span>'+esc(v)+'</span></div>';}
 else h+='<div style="color:#5c7a99">Nothing saved yet — tell SB to remember something.</div>';
 h+='<div class="phead2">TODAY</div><div id="todaymem" class="todaymem">'+esc(m.today_log||'—')+'</div>'
@@ -843,15 +850,15 @@ h+='<div class="phead2">TODAY</div><div id="todaymem" class="todaymem">'+esc(m.t
 return h;}
 const SAFE_TEST={screenshot:1,volume:1,brightness:1,time:1,weather:1,web_search:1,briefing:1,clipboard:1,file:1,news:1};
 function skillsHTML(){if(!panelData)return 'Loading…';
-let h='<div class="testnote">🧪 Test the safe skills here:</div><div class="skillgrid">';
+let h='<div class="testnote">SAFE SKILL TESTS</div><div class="skillgrid">';
 for(const s of panelData.skills)h+='<div class="skill"><b>'+esc(s.name)+'</b><span>'+esc(s.desc)+'</span>'
-+(SAFE_TEST[s.name]?'<button class="tbtn" onclick="testSkill(\''+s.name+'\')">🧪 Test</button>':'')+'</div>';
++(SAFE_TEST[s.name]?'<button class="tbtn" onclick="testSkill(\''+s.name+'\')">Test</button>':'')+'</div>';
 return h+'</div>';}
 function showImage(url){const d=document.createElement('div');d.className='msg jarvis';
 const im=document.createElement('img');im.src=url;im.alt='image';
 im.style.cssText='max-width:100%;border-radius:10px;margin-top:8px;border:1px solid #24405e';
 d.appendChild(im);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
-async function testSkill(tool){add('🧪 Test: '+tool,'user');log('🧪 testing '+tool);setViz('think');
+async function testSkill(tool){add('Test: '+tool,'user');log('testing '+tool);setViz('think');
 try{const r=await fetch('/api/skill_test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool})});
 const j=await r.json();setViz('idle');
 if(j.error){add('Error: '+j.error,'jarvis');return;}
@@ -862,8 +869,12 @@ function soulHTML(){if(!panelData)return 'Loading…';const s=panelData.soul;
 const rows=[['Name',s.name],['Personality',s.persona],['Language',s.language],['Owner',s.owner]];
 let h='';for(const [k,v] of rows)if(v)h+='<div class="kv"><b>'+esc(k)+'</b><span>'+esc(v)+'</span></div>';
 return h||'soul.yaml is empty.';}
+function coreHTML(){if(!panelData)return '';
+return '<div class="coregrid"><div class="corecard"><h3>MEMORY CORE</h3>'+memHTML()+'</div>'
++'<div class="corecard"><h3>SKILL MODULES</h3>'+skillsHTML()+'</div>'
++'<div class="corecard"><h3>PERSONA</h3>'+soulHTML()+'</div></div>';}
 function settingHTML(){const c=panelData?panelData.core:{};
-return '<div id="apibox">Loading API settings…</div><div id="smartbox">Loading smart features…</div>'
+return coreHTML()+'<div id="apibox">Loading API settings…</div><div id="smartbox">Loading smart features…</div>'
 +'<div class="setrow"><span class="lbl">🔊 Voice (TTS)</span><button class="tgl" id="tg-speak" onclick="toggleSpeak()">Toggle</button></div>'
 +'<div class="setrow"><span class="lbl">🎤 Always listening</span><button class="tgl" id="tg-mic" onclick="toggleMic()">Toggle</button></div>'
 +'<div class="setrow"><span class="lbl">🎧 Hey SB wake word</span><button class="tgl" id="tg-wake" onclick="toggleWake()">Toggle</button></div>'
@@ -891,15 +902,12 @@ function toggleDrawer(p){
 if(openPanel===p){closeDrawer();return;}
 openPanel=p;
 document.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',n.dataset.p===p));
-const titles={memory:'🧠 MEMORY',skills:'🛠️ SKILLS',soul:'❤️ SOUL',setting:'⚙️ SETTING'};
+const titles={setting:'SB CORE · SETTINGS'};
 document.getElementById('dtitle').textContent=titles[p]||p;
 const b=document.getElementById('dbody');
-if(p==='memory'){b.innerHTML=memHTML();renderNotes(panelData.notes);
+if(p==='setting'){b.innerHTML=settingHTML();refreshSettingToggles();loadApiSettings();loadSmart();renderNotes(panelData?panelData.notes:[]);
 fetch('/api/tasks').then(r=>r.json()).then(j=>{const el=document.getElementById('tasklist');
-if(el){const p=j.pending||[];el.textContent=p.length?p.map(x=>'• ['+x.id+'] '+x.text).join('\n'):'No pending tasks.';}}).catch(()=>{});}
-else if(p==='skills')b.innerHTML=skillsHTML();
-else if(p==='soul')b.innerHTML=soulHTML();
-else if(p==='setting'){b.innerHTML=settingHTML();refreshSettingToggles();loadApiSettings();loadSmart();
+if(el){const q=j.pending||[];el.textContent=q.length?q.map(x=>'• ['+x.id+'] '+x.text).join('\n'):'No pending tasks.';}}).catch(()=>{});
 const sl=document.getElementById('syslog');if(sl)sl.innerHTML=logBuf.map(x=>'<div>'+esc(x)+'</div>').join('');}
 document.getElementById('drawer').hidden=false;}
 document.querySelectorAll('.node').forEach(n=>{n.onclick=()=>toggleDrawer(n.dataset.p);});
@@ -936,9 +944,6 @@ catch(e){add('Note was not saved.','jarvis');}}
 // ---------- প্যানেল ডেটা ----------
 async function loadPanels(){
 try{const r=await fetch('/api/panels');const j=await r.json();panelData=j;
-document.getElementById('c-mem').textContent=j.memory.facts_count;
-document.getElementById('c-skl').textContent=j.skills.length;
-document.getElementById('c-sol').textContent='●';
 /* net pill is set by the agents poll (real API status) */
 const tm=document.getElementById('todaymem');if(tm)tm.textContent=j.memory.today_log||'—';
 renderNotes(j.notes);log('📊 panels loaded');
@@ -1183,7 +1188,7 @@ kh+='<button class="tbtn" onclick="addSlot(\''+pid+'\')">＋ Add another key</bu
 h+='<div class="apicard" style="--c:'+p.color+'"><label><input type="radio" name="mainbrain" value="'+pid+'" '+(apiCfg.main===pid?'checked':'')+'> <b style="color:'+p.color+';cursor:pointer" onclick="toggleSlots(\''+pid+'\')">'+p.label+' ▾</b> <span style="font-size:11px;color:#9fb6cc">'+(p.keys?p.keys.length:0)+' keys — click the name to open the slots</span></label>'
 +kh
 +'<select id="model-'+pid+'">'+p.models.map(m=>'<option '+(m===p.model?'selected':'')+'>'+m+'</option>').join('')+'</select>'
-+'<button class="tbtn" onclick="testApi(\''+pid+'\')">🧪 Test</button> <span id="tres-'+pid+'" style="font-size:11px"></span></div>';}
++'<button class="tbtn" onclick="testApi(\''+pid+'\')">Test</button> <span id="tres-'+pid+'" style="font-size:11px"></span></div>';}
 h+='<div class="apicard" style="--c:#facc15"><b>🧑‍🏫 Main Trainer + GitHub</b>'
 +'<input id="gh-repo" placeholder="GitHub repo URL" value="'+esc(apiCfg.github.repo)+'">'
 +'<input type="password" id="gh-token" placeholder="GitHub token '+(apiCfg.github.token_masked||'')+'" autocomplete="off">'
@@ -2043,7 +2048,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.8", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4.9", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()
