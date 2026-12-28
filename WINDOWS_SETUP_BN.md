@@ -61,7 +61,7 @@ Private করলে source গোপন থাকবে, কিন্তু EXE
 - অন্য error → screenshot পাঠাও, ঠিক করে দেওয়া হবে
 
 ## Direct SB.exe (সবচেয়ে সহজ)
-GitHub Release থেকে 1টা ফাইল download করুন: https://github.com/showrobborman-design/sb-agents/releases/download/v7.4.1/SB.exe
+GitHub Release থেকে 1টা ফাইল download করুন: https://github.com/showrobborman-design/sb-agents/releases/download/v7.4.2/SB.exe
 Double-click করলেই চলবে — Python লাগবে না, folder লাগবে না।
 প্রথমবার account তৈরি করে Settings-এ API key বসান (key কখনো chat-এ পাঠাবেন না)।
 Desktop/Start Menu shortcut চাইলে SB.exe-তে right-click → Send to → Desktop (shortcut)।

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.1 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.2 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.1"
+SB_VERSION = "7.4.2"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.1</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.2</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -371,6 +371,21 @@ linear-gradient(180deg,transparent,#0a0620)}
 body[data-theme="4"] .panel{border-color:#3b2a6e;box-shadow:0 0 22px rgba(168,85,247,.18)}
 body[data-theme="4"] .logo b{color:#c084fc}
 body[data-theme="3"] .panel{border-color:#155e75}
+/* Theme 5: ChatGPT Tron dashboard (assets/chatgpt-dashboard.html) on real data */
+body[data-theme="5"]{background:radial-gradient(ellipse at 50% 45%,#092746 0%,#03101f 48%,#01050c 100%)}
+body[data-theme="5"] header{background:linear-gradient(145deg,rgba(5,19,36,.97),rgba(1,9,19,.98));border-bottom:1px solid #17415f;box-shadow:0 0 28px #008dff35}
+body[data-theme="5"] .logo b{color:#22d7ff;text-shadow:0 0 12px #22d7ff}
+body[data-theme="5"] .panel{background:linear-gradient(155deg,rgba(7,24,43,.96),rgba(3,13,26,.96));border:1px solid #123c5c;border-radius:16px;box-shadow:0 0 22px rgba(0,141,255,.16)}
+body[data-theme="5"] .ptitle{color:#eaf8ff;border-bottom-color:#123c5c}
+body[data-theme="5"] .agrow{border:1px solid #123c5c;border-radius:12px;margin:5px 2px;background:linear-gradient(155deg,rgba(8,27,48,.9),rgba(3,13,26,.9))}
+body[data-theme="5"] .badge{border-radius:10px;border:1px solid var(--c);background:radial-gradient(circle,#1a5474,#061321 75%);color:#eaf8ff}
+body[data-theme="5"] #sitewrap{border:1px solid #1c83b7;border-radius:16px;box-shadow:0 0 28px #008dff35,inset 0 0 25px #007bff10}
+body[data-theme="5"] .floatcard{background:linear-gradient(160deg,#081b30,#030d1a);border-color:#22d7ff88;border-radius:12px}
+body[data-theme="5"] .statcard{background:linear-gradient(155deg,rgba(7,24,43,.96),rgba(3,13,26,.96));border:1px solid #123c5c;border-radius:14px}
+body[data-theme="5"] .statcard b{color:#22d7ff}
+body[data-theme="5"] .navbtn,body[data-theme="5"] #themesel{background:#071a2d;border-color:#245475;border-radius:10px}
+body[data-theme="5"] #inp{background:#071a2d;border-color:#245475}
+
 #chat{flex:none;height:62px;padding:8px 4px 2px}
 .msg{font-size:13px;padding:8px 13px}
 #bar{padding:6px 2px 0}
@@ -394,7 +409,7 @@ body[data-theme="3"] .panel{border-color:#155e75}
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.1</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.2</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn" data-p="memory">🧠 Memory<span class="ncount" id="c-mem">–</span></button>
@@ -425,7 +440,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.1</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.2</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -446,7 +461,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.1</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.2</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -1059,8 +1074,8 @@ window.sbPoll=pollAgents;
 pollAgents();setInterval(pollAgents,1500);
 
 /* ===== Theme system: 1 Construction, 2 Jarvis HUD, 3 Glass Office, 4 Neon City.
-   A future imported HTML theme can register as theme 5+ in THEMES. ===== */
-let THEMES={active:'1',names:{'1':'Theme 1 · Construction','2':'Theme 2 · Jarvis HUD','3':'Theme 3 · Glass Office','4':'Theme 4 · Neon City'}};
+   A theme 5 = ChatGPT Tron HTML in THEMES. ===== */
+let THEMES={active:'1',names:{'1':'Theme 1 · Construction','2':'Theme 2 · Jarvis HUD','3':'Theme 3 · Glass Office','4':'Theme 4 · Neon City','5':'Theme 5 · ChatGPT Tron'}};
 function renderThemes(){const sel=document.getElementById('themesel');if(!sel)return;
  sel.innerHTML=Object.keys(THEMES.names).map(k=>'<option value="'+k+'"'+(k===THEMES.active?' selected':'')+'>'+esc(THEMES.names[k])+'</option>').join('');
  document.body.dataset.theme=THEMES.active;}
@@ -1943,7 +1958,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.1", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4.2", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()
