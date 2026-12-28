@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.10 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.11 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,8 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.10"
+SB_VERSION = "7.4.11"
+SB_PORT = 5000  # replaced at startup with a free port (old SB may hold 5000)
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +131,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.10</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.11</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -444,7 +445,7 @@ body[data-theme="3"] #city3d{display:block}
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.10</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.11</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn corebtn-nav" data-p="setting">◈ Settings</button>
@@ -472,7 +473,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.10</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.11</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -493,7 +494,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.10</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.11</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -1615,7 +1616,7 @@ const j=await post('/api/auth/forgot',{email:email.value});msg.textContent=j.msg
 
 @app.before_request
 def _login_gate():
-    if request.path.startswith("/api/auth/") or request.path in ("/login", "/favicon.ico"): return None
+    if request.path.startswith("/api/auth/") or request.path in ("/login", "/favicon.ico", "/api/version"): return None
     if request.path in ("/remote", "/api/remote/login"): return None
     if request.path.startswith("/api/remote/") and request.cookies.get("sb_remote") == "1": return None
     if request.cookies.get("sb_remote") == "1" and request.path in ("/api/chat", "/api/features/jobs"): return None
@@ -1694,9 +1695,17 @@ def update_check(): return jsonify(updater.check(api_settings.load()))
 @app.post("/api/update/apply")
 def update_apply(): return jsonify(updater.apply(api_settings.load()))
 
+@app.get("/api/version")
+def api_version():
+    return jsonify({"version": SB_VERSION, "port": SB_PORT})
+
+
 @app.get("/")
 def index():
-    return PAGE
+    resp = make_response(PAGE)
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    resp.headers["Pragma"] = "no-cache"
+    return resp
 
 
 @app.get("/api/panels")
@@ -1852,7 +1861,7 @@ def tts():
 
 @app.get("/api/remote_info")
 def remote_info():
-    url = f"http://{_lan_ip()}:5000/remote"
+    url = f"http://{_lan_ip()}:{SB_PORT}/remote"
     qr = ""
     try:
         import base64
@@ -2061,19 +2070,78 @@ def _ensure_shortcuts():
     except Exception:  # noqa: BLE001
         pass
 
+def _kill_old_sb():
+    """Single instance: a new SB replaces any older SB.exe still running
+    (e.g. hidden in the tray). Without this the old process keeps serving
+    its old UI on port 5000 and the new window shows the old version."""
+    try:
+        import sys
+        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+            return
+        import psutil
+        me = psutil.Process()
+        keep = {me.pid} | {a.pid for a in me.parents()}
+        for proc in psutil.process_iter(["name"]):
+            try:
+                if (proc.info.get("name") or "").lower() == "sb.exe" and proc.pid not in keep:
+                    proc.kill()
+            except Exception:
+                pass
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _free_port(preferred=5000):
+    import socket
+    for port in (preferred, 0):
+        s = socket.socket()
+        try:
+            s.bind(("0.0.0.0", port))
+            chosen = s.getsockname()[1]
+            s.close()
+            return chosen
+        except OSError:
+            s.close()
+    return preferred
+
+
+def _serve():
+    """Start backend on a free port and wait until OUR version answers,
+    so the window can never load an old SB process's UI."""
+    global SB_PORT
+    from werkzeug.serving import make_server
+    SB_PORT = _free_port(5000)
+    server = make_server("0.0.0.0", SB_PORT, app, threaded=True)
+    import threading, time, urllib.request, json as _j
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    for _ in range(50):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{SB_PORT}/api/version", timeout=1) as r:
+                if _j.loads(r.read()).get("version") == SB_VERSION:
+                    break
+        except Exception:
+            time.sleep(0.1)
+    return SB_PORT
+
+
 if __name__ == "__main__":
+    _kill_old_sb()
     _ensure_shortcuts()
     _notify_start()
     import sys, threading
+    port = _serve()
     # Phone control needs LAN access; login + phone PIN still protect it.
     if "--browser" in sys.argv:
         features.start_hotkeys()
-        app.run(host="0.0.0.0", port=5000, threaded=True)
+        print(f"SB Agents v{SB_VERSION} -> http://127.0.0.1:{port}")
+        threading.Event().wait()
     else:
         try:
             import webview
-            threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.10", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window(
+                f"SB Agents v{SB_VERSION}",
+                f"http://127.0.0.1:{port}/?v={SB_VERSION}",
+                width=1440, height=900)
             def _show():
                 try:
                     window.show()
@@ -2093,4 +2161,5 @@ if __name__ == "__main__":
                 pass
             webview.start()
         except ImportError:
-            app.run(host="0.0.0.0", port=5000, threaded=True)
+            print(f"SB Agents v{SB_VERSION} -> http://127.0.0.1:{port}")
+            threading.Event().wait()
