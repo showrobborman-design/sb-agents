@@ -1,10 +1,10 @@
 """GitHub update: Settings -> Check for Update -> downloads the new ZIP and applies it.
-The repo must contain version.json {"version":"7.4.4","zip":"https://.../sb.zip"}.
+The repo must contain version.json {"version":"7.4.5","zip":"https://.../sb.zip"}.
 If "zip" is empty, the repo archive ZIP of the branch is used.
 A private repo also works when a GitHub token is saved in Settings.
 Account, memory and API keys live in ~/.sb and are never overwritten."""
 import io, json, os, shutil, urllib.request, urllib.error, zipfile
-VERSION="7.4.4"
+VERSION="7.4.5"
 BASE_DIR=os.path.dirname(os.path.abspath(__file__))
 KEEP={".env","jarvis.db","api_config.json","auth.json","smtp.json","activity.json"}
 def _repo(cfg):
