@@ -41,9 +41,9 @@ jobs:
       - name: Publish release with SB.exe
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.4.2
-          name: SB Agents v7.4.2
+          tag_name: v7.4.3
+          name: SB Agents v7.4.3
           body: |
-            SB Agents v7.4.2 — download SB.exe and double-click. No Python, no folder needed.
+            SB Agents v7.4.3 — download SB.exe and double-click. No Python, no folder needed.
             First run: create your account, then add your API key in Settings.
           files: dist/SB.exe
