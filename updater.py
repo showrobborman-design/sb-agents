@@ -7,7 +7,7 @@ folder, which is deleted on exit, so the EXE never actually updated.)
 Dev/source mode: falls back to applying the repo ZIP in place.
 Account, memory and API keys live in ~/.sb and are never overwritten."""
 import io, json, os, shutil, subprocess, sys, urllib.request, urllib.error, zipfile
-VERSION = "7.4.11"
+VERSION = "7.4.12"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 KEEP = {".env", "jarvis.db", "api_config.json", "auth.json", "smtp.json", "activity.json"}
 

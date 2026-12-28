@@ -39,10 +39,23 @@ def _dec(text):
     while len(ks)<len(data): ks+=hashlib.sha256(_mkey()+len(ks).to_bytes(4,"big")).digest()
     return bytes(a^b for a,b in zip(data,ks)).decode()
 MAX_KEYS=20
+def effective_main(cfg):
+    """Main Brain that can actually answer. If the saved main has no key
+    but another provider does (e.g. user selected Gemini and pasted its
+    key, while an old default 'groq' stayed saved), use the keyed one —
+    preferring Gemini — instead of failing with 'Groq API not set'."""
+    main=cfg.get("main","groq")
+    if main not in PROVIDERS: main="groq"
+    if main=="ollama": return main
+    if next_key_from(cfg.get("providers",{}).get(main,{})): return main
+    for pid in ("gemini","groq","openai","anthropic","deepseek","xai","mistral","openrouter"):
+        if next_key_from(cfg.get("providers",{}).get(pid,{})): return pid
+    return main
 def load():
     cfg={"main":"groq","providers":{},"github":{"repo":"https://github.com/showrobborman-design/sb-agents","token":"","branch":"main"},"trainer":{"enabled":True,"time":"03:00"}}
+    _saved=False
     try:
-        with open(CFG,encoding="utf-8") as f: cfg.update(json.load(f))
+        with open(CFG,encoding="utf-8") as f: cfg.update(json.load(f)); _saved=True
     except Exception: pass
     for pid,p in PROVIDERS.items():
         d=cfg["providers"].setdefault(pid,{})
@@ -57,7 +70,20 @@ def load():
         cfg["github"]["repo"]="https://github.com/showrobborman-design/sb-agents"
     cfg["github"].setdefault("branch","main")
     if cfg.get("github",{}).get("token"): cfg["github"]["token"]=_dec(cfg["github"]["token"])
-    if os.getenv("PROVIDER"): cfg["main"]=os.getenv("PROVIDER").strip().lower()
+    # Saved Settings choice wins. A stale PROVIDER in an old .env must NOT
+    # override the Main Brain the user selected in Settings (that made SB
+    # answer 'Groq API not set' while Gemini was selected). Env is only a
+    # first-run default when nothing was ever saved.
+    if not _saved and os.getenv("PROVIDER"):
+        _env=os.getenv("PROVIDER").strip().lower()
+        if _env in PROVIDERS: cfg["main"]=_env
+    # Self-heal: saved main has no key but another provider does -> switch
+    # main to the keyed provider and persist, so chat uses it immediately.
+    _eff=effective_main(cfg)
+    if _eff!=cfg.get("main"):
+        cfg["main"]=_eff
+        try: save(cfg)
+        except Exception: pass
     return cfg
 def save(cfg):
     os.makedirs(CFG_DIR,exist_ok=True)

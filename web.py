@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.11 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.12 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.11"
+SB_VERSION = "7.4.12"
 SB_PORT = 5000  # replaced at startup with a free port (old SB may hold 5000)
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
@@ -131,7 +131,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.11</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.12</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -445,7 +445,7 @@ body[data-theme="3"] #city3d{display:block}
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.11</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.12</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn corebtn-nav" data-p="setting">◈ Settings</button>
@@ -473,7 +473,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.11</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.12</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -494,7 +494,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.11</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.12</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -1184,9 +1184,9 @@ let h='<div class="phead2">🔑 API SETTINGS — choose your Main Brain</div>';
 for(const pid in apiCfg.providers){const p=apiCfg.providers[pid];
 const slots=Math.max(10,(p.keys||[]).length);
 let kh='<div id="slots-'+pid+'" style="display:none">';
-for(let i=0;i<slots;i++){const k=(p.keys||[])[i];kh+='<input type="password" class="keyslot" data-pid="'+pid+'" placeholder="Key '+(i+1)+(k?' '+k.masked+(k.cooldown?' ⏳'+k.cooldown+'s cooldown':' ✅'):'')+'" autocomplete="off">';}
+for(let i=0;i<slots;i++){const k=(p.keys||[])[i];kh+='<input type="password" class="keyslot" data-pid="'+pid+'" onchange="saveApiSettingsSilent()" placeholder="Key '+(i+1)+(k?' '+k.masked+(k.cooldown?' ⏳'+k.cooldown+'s cooldown':' ✅'):'')+'" autocomplete="off">';}
 kh+='<button class="tbtn" onclick="addSlot(\''+pid+'\')">＋ Add another key</button></div>';
-h+='<div class="apicard" style="--c:'+p.color+'"><label><input type="radio" name="mainbrain" value="'+pid+'" '+(apiCfg.main===pid?'checked':'')+'> <b style="color:'+p.color+';cursor:pointer" onclick="toggleSlots(\''+pid+'\')">'+p.label+' ▾</b> <span style="font-size:11px;color:#9fb6cc">'+(p.keys?p.keys.length:0)+' keys — click the name to open the slots</span></label>'
+h+='<div class="apicard" style="--c:'+p.color+'"><label><input type="radio" name="mainbrain" value="'+pid+'" '+(apiCfg.main===pid?'checked':'')+' onchange="mainBrainChanged(\''+pid+'\')"> <b style="color:'+p.color+';cursor:pointer" onclick="toggleSlots(\''+pid+'\')">'+p.label+' ▾</b> <span style="font-size:11px;color:#9fb6cc">'+(p.keys?p.keys.length:0)+' keys — click the name to open the slots</span></label>'
 +kh
 +'<select id="model-'+pid+'">'+p.models.map(m=>'<option '+(m===p.model?'selected':'')+'>'+m+'</option>').join('')+'</select>'
 +'<button class="tbtn" onclick="testApi(\''+pid+'\')">Test</button> <span id="tres-'+pid+'" style="font-size:11px"></span></div>';}
@@ -1235,6 +1235,7 @@ document.getElementById('apisaved').textContent=j.ok?'✅ Saved':'❌ Failed';lo
 async function testApi(pid){const el=document.getElementById('tres-'+pid);el.textContent='⏳ Testing…';
 await saveApiSettingsSilent();const j=await(await fetch('/api/settings/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:pid})})).json();
 el.textContent=j.ok?('✅ Working'+(j.model?' · '+j.model:'')):'❌ '+j.error;if(j.ok)loadApiSettings();}
+async function mainBrainChanged(pid){apiCfg.main=pid;await saveApiSettingsSilent();const el=document.getElementById('apisaved');if(el)el.textContent='✅ Main Brain saved';if(window.sbPoll)sbPoll();}
 async function saveApiSettingsSilent(){const providers={};for(const pid in apiCfg.providers){providers[pid]={keys:collectKeys(pid),model:document.getElementById('model-'+pid).value};}
 await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({main:document.querySelector('input[name=mainbrain]:checked').value,providers})});}
 async function trainerNow(){const j=await(await fetch('/api/trainer/run',{method:'POST'})).json();add('🧑‍🏫 Trainer: '+j.summary,'jarvis');loadTrainerLog();}
