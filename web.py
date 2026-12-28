@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.9 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.10 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.9"
+SB_VERSION = "7.4.10"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.9</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.10</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -444,7 +444,7 @@ body[data-theme="3"] #city3d{display:block}
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.9</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.10</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn corebtn-nav" data-p="setting">◈ Settings</button>
@@ -472,7 +472,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.9</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.10</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -493,7 +493,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.9</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.10</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -2037,7 +2037,32 @@ def _notify_start():
         pass
 
 
+def _ensure_shortcuts():
+    """First run of the Windows EXE: create Desktop + Start Menu shortcuts."""
+    try:
+        import sys
+        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+            return
+        marker = os.path.join(os.path.expanduser("~"), ".sb", "shortcut_done")
+        if os.path.exists(marker):
+            return
+        exe = sys.executable
+        ps = ("$ws=New-Object -ComObject WScript.Shell;"
+              "foreach($dir in @([Environment]::GetFolderPath('Desktop'),"
+              "(Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'))){"
+              "$lnk=$ws.CreateShortcut((Join-Path $dir 'SB.lnk'));"
+              f"$lnk.TargetPath='{exe}';$lnk.WorkingDirectory='{os.path.dirname(exe)}';"
+              f"$lnk.IconLocation='{exe}';$lnk.Description='SB Agents - AI assistant';$lnk.Save()}}")
+        import subprocess
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        open(marker, "w").write(exe)
+    except Exception:  # noqa: BLE001
+        pass
+
 if __name__ == "__main__":
+    _ensure_shortcuts()
     _notify_start()
     import sys, threading
     # Phone control needs LAN access; login + phone PIN still protect it.
@@ -2048,7 +2073,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.9", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4.10", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()
