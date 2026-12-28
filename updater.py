@@ -4,7 +4,7 @@ If "zip" is empty, the repo archive ZIP of the branch is used.
 A private repo also works when a GitHub token is saved in Settings.
 Account, memory and API keys live in ~/.sb and are never overwritten."""
 import io, json, os, shutil, urllib.request, urllib.error, zipfile
-VERSION="7.3.0"
+VERSION="7.4.0"
 BASE_DIR=os.path.dirname(os.path.abspath(__file__))
 KEEP={".env","jarvis.db","api_config.json","auth.json","smtp.json","activity.json"}
 def _repo(cfg):

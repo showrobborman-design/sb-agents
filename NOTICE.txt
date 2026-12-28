@@ -1,4 +1,4 @@
-SB Agents v7.3 — what was learned from Google ADK Recipes
+SB Agents v7.4 — what was learned from Google ADK Recipes
 (github.com/google/adk-recipes, Apache License 2.0):
 
 Learned / included as a pattern, implemented in SB's own code:

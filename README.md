@@ -37,6 +37,15 @@ Stonic AI-এর মতো ডেস্কটপ অ্যাসিস্ট্�
 - PC access আগের মতোই: mouse click, keyboard, screenshot, screen দেখা, app/file খোলা
 - 🤖 12টা আলাদা specialist agent (`agents_pkg/`): Video, Picture Edit, Web Search, Apps, File, Excel, Website, Mail, WhatsApp, Facebook, Twitter/X, TikTok — উপরে Main SB router
 
+## v7.4 (2026-12-28) — Isometric construction site UI, always-working robots
+
+- Centre scene matches the premium mockup: glass SB building, crane, scaffolding,
+  coloured toy robot workers who are ALWAYS animated (hammer / carry / weld /
+  cart / typing / scan loops, idle patrol) — nobody stands still.
+- Click an agent: it walks to the building and greets by voice; left list
+  Ready/Working, right Activity Graph + Feed + System Status, bottom stat cards,
+  all numbers real. Screen text all English.
+
 ## v7.3 (2026-12-28) — Realistic agent site UI, all-English screen
 - New home UI inside the software (not a preview): 14 agents on the left with
   Working / Going / Waiting status, 6 glass rooms in the centre
@@ -56,7 +65,7 @@ Stonic AI-এর মতো ডেস্কটপ অ্যাসিস্ট্�
 - Every written word in the software UI is English (login, home, Settings,
   rooms, status, errors). Spoken greetings are Bengali. The Bengali guide
   file stays Bengali.
-- Version is 7.3 everywhere (window, UI, version.json, updater).
+- Version is 7.4 everywhere (window, UI, version.json, updater).
 - Update: default repo URL is set in Settings, but the GitHub SB update
   repo does not exist yet, so Check for Update honestly reports that.
   ZIP update works now and keeps account/memory/API keys (stored in ~/.sb).

@@ -4,11 +4,11 @@ VSVersionInfo(
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'SB Porosh'),
       StringStruct('FileDescription', 'SB Agents - AI assistant with specialist agents'),
-      StringStruct('FileVersion', '7.3.0'),
+      StringStruct('FileVersion', '7.4.0'),
       StringStruct('InternalName', 'SB'),
       StringStruct('OriginalFilename', 'SB.exe'),
       StringStruct('ProductName', 'SB Agents'),
-      StringStruct('ProductVersion', '7.3.0')])]),
+      StringStruct('ProductVersion', '7.4.0')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )

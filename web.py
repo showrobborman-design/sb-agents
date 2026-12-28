@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""SB Agents v7.3 — realistic agent site UI (rooms, road, lounge, walking workers)
+"""SB Agents v7.4 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
-import os
+import json, os
 
 import yaml
 from dotenv import load_dotenv
@@ -34,11 +34,11 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
     "Hello! I am SB, your AI assistant. Give me a task, or click an agent to hear who they are."
 
 
-# ---------- SB Agents v7.3: agent meta + REAL activity (no demo numbers) ----------
+# ---------- SB Agents v7.4: agent meta + REAL activity (no demo numbers) ----------
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.3"
+SB_VERSION = "7.4"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.3</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -244,7 +244,7 @@ align-items:center;justify-content:center;gap:1px;box-shadow:0 0 14px color-mix(
 .apicard{border:1px solid var(--c);border-radius:10px;padding:8px;margin:8px 0;background:rgba(10,20,36,.7)}
 .apicard input[type=radio]{width:auto;margin-right:6px}.apicard input,.apicard select{width:100%;margin:4px 0;background:#0b1626;color:#e6f4ff;border:1px solid #24405e;border-radius:6px;padding:6px}
 
-/* ===== SB Agents v7.3 site UI ===== */
+/* ===== SB Agents v7.4 site UI ===== */
 header{padding:8px 16px;gap:12px;background:linear-gradient(180deg,rgba(10,24,44,.95),rgba(6,13,26,.9))}
 .logo{font-size:26px;font-weight:800;letter-spacing:1px;color:#fff}.logo b{color:#22d3ee}
 .sub{font-size:10px;letter-spacing:3px;color:#7fa8cc}
@@ -269,69 +269,109 @@ main{padding:10px 12px;gap:10px;justify-content:stretch}
 .agrow .nm span{font-size:10px;color:#7fa8cc}
 .st{font-size:10px;font-weight:700;letter-spacing:.4px}
 .st.waiting{color:#4ade80}.st.going{color:#facc15}.st.working{color:#38bdf8}
-#sitewrap{flex:1;min-height:400px;position:relative;overflow:hidden;border-radius:14px;border:1px solid #1c3a5e;
-background:linear-gradient(180deg,#081426 0%,#0a1c36 42%,#0b2038 58%,#071222 100%);box-shadow:inset 0 0 60px rgba(0,0,0,.55),0 0 24px rgba(14,116,233,.15)}
-#sitewrap::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(56,189,248,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,black 30%,transparent 75%)}
-#sitehead{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:30;background:linear-gradient(180deg,rgba(4,10,22,.75),transparent)}
+#sitewrap{flex:1;min-height:330px;position:relative;overflow:hidden;border-radius:14px;border:1px solid #1c4a6e;
+background:#040b18 url('/assets/scene.jpg') center 42%/cover no-repeat;
+box-shadow:inset 0 0 70px rgba(0,0,0,.45),0 0 28px rgba(14,165,233,.28)}
+#sitewrap::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;
+background:linear-gradient(180deg,rgba(3,10,24,.55),transparent 16%,transparent 82%,rgba(3,10,24,.5))}
+#sitehead{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:40;
+background:linear-gradient(180deg,rgba(3,10,24,.92),rgba(3,10,24,.55) 70%,transparent)}
 #sitehead .t{font-size:15px;font-weight:800;letter-spacing:2px}#sitehead .t span{color:#f87171}
+#sitehead .sub2{font-size:11px;color:#7dd3fc;letter-spacing:.4px}
 #status{margin:0;font-size:11px;letter-spacing:2px;color:#7dd3fc}
-#rooms{position:absolute;top:52px;left:14px;right:14px;height:41%;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;z-index:5}
-.room{position:relative;border:1px solid rgba(103,232,249,.45);border-radius:10px 10px 4px 4px;
-background:linear-gradient(180deg,rgba(125,211,252,.16),rgba(14,42,74,.55) 55%,rgba(8,24,46,.85));
-box-shadow:inset 0 0 26px rgba(56,189,248,.18),0 6px 18px rgba(0,0,0,.45);overflow:hidden}
-.room::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.14) 0 18%,transparent 32% 60%,rgba(255,255,255,.06) 78%,transparent)}
-.room .rlab{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:#bae6fd;text-shadow:0 0 8px #0ea5e9;z-index:3}
-.room .floor{position:absolute;left:0;right:0;bottom:0;height:16%;background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(8,30,56,.9));border-top:1px solid rgba(103,232,249,.5)}
-.room .desk{position:absolute;bottom:13%;left:12%;width:46%;height:7px;background:#274b73;border-radius:3px;box-shadow:0 8px 0 -2px #16293f}
-.room .mon{position:absolute;bottom:calc(13% + 8px);left:20%;width:30%;height:20%;background:linear-gradient(160deg,#164e63,#0c2a44);border:1.5px solid #38bdf8;border-radius:3px;box-shadow:0 0 12px rgba(56,189,248,.65)}
-.room .mon::after{content:'';position:absolute;inset:18% 12%;background:repeating-linear-gradient(180deg,rgba(125,211,252,.85) 0 2px,transparent 2px 6px)}
-.room .shelf{position:absolute;top:26%;right:8%;width:26%;height:34%;background:repeating-linear-gradient(180deg,transparent 0 30%,rgba(125,211,252,.4) 30% 34%);border-left:2px solid rgba(125,211,252,.35);border-right:2px solid rgba(125,211,252,.35)}
-.room .ceil{position:absolute;top:22px;left:18%;right:18%;height:4px;border-radius:2px;background:#a5f3fc;box-shadow:0 0 16px #22d3ee}
-.room .chair{position:absolute;bottom:12%;left:44%;width:20px;height:26px;border:2px solid rgba(125,211,252,.55);border-bottom:none;border-radius:6px 6px 0 0}
-.room .plant{position:absolute;bottom:14%;right:10%;width:14px;height:26px;background:radial-gradient(ellipse at 50% 20%,#4ade80 0 34%,transparent 36%),radial-gradient(ellipse at 20% 45%,#22c55e 0 30%,transparent 32%),radial-gradient(ellipse at 80% 45%,#16a34a 0 30%,transparent 32%)}
-.room .door{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:26%;height:52%;background:linear-gradient(180deg,rgba(2,8,18,.15),rgba(2,8,18,.72));border:1px solid rgba(103,232,249,.35);border-bottom:none;border-radius:6px 6px 0 0}
-#road{position:absolute;left:-2%;right:-2%;top:57%;height:14%;z-index:4;
-background:linear-gradient(180deg,#1b2a3f,#101c2d 55%,#0a1424);clip-path:polygon(3% 0,97% 0,100% 100%,0 100%);
-border-top:2px solid rgba(250,204,21,.55);box-shadow:0 10px 24px rgba(0,0,0,.5)}
-#road::before{content:'';position:absolute;left:0;right:0;top:47%;height:4px;background:repeating-linear-gradient(90deg,#f8fafc 0 34px,transparent 34px 64px);opacity:.75}
-#road::after{content:'';position:absolute;left:0;right:0;bottom:5%;height:3px;background:repeating-linear-gradient(90deg,rgba(250,204,21,.8) 0 18px,transparent 18px 30px)}
-.path{position:absolute;top:49.5%;height:8%;width:34px;transform:translateX(-50%);z-index:3;
-background:repeating-linear-gradient(180deg,rgba(226,232,240,.5) 0 7px,transparent 7px 13px);opacity:.55}
-#lounge{position:absolute;left:14px;right:14px;top:73%;bottom:8px;z-index:3;border-radius:12px;
-background:radial-gradient(ellipse at 50% 0%,rgba(34,211,238,.13),rgba(7,17,34,.35) 70%);border:1px dashed rgba(56,189,248,.28)}
-#lounge .llab{position:absolute;top:6px;left:12px;font-size:10px;letter-spacing:2px;color:#7fa8cc;font-weight:700}
-.bench{position:absolute;bottom:9%;width:15%;height:16px;background:linear-gradient(180deg,#1d4e6e,#12314a);border:1px solid #2b6a8f;border-radius:6px;box-shadow:0 6px 10px rgba(0,0,0,.45)}
-.bench::before{content:'';position:absolute;left:4%;right:4%;top:-13px;height:12px;background:linear-gradient(180deg,#256b8f,#173f5c);border-radius:6px 6px 0 0;border:1px solid #2b6a8f;border-bottom:none}
-.worker{position:absolute;width:66px;height:116px;transform:translate(-50%,-100%);z-index:10;cursor:pointer;transition:filter .2s}
-.worker:hover{filter:brightness(1.25)}
-.worker.sel{filter:drop-shadow(0 0 9px var(--c))}
-.worker .wbadge{position:absolute;top:-4px;left:50%;transform:translateX(-50%);min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:var(--c);color:#06121f;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px var(--c);z-index:4;border:2px solid rgba(255,255,255,.75)}
-.worker .wshadow{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:42px;height:9px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.62),transparent 70%)}
-.worker .figwrap{position:absolute;inset:14px 0 0 0}
+.floatcard{position:absolute;z-index:35;width:300px;max-width:42%;min-height:84px;padding:12px 16px;border-radius:12px;
+background:linear-gradient(160deg,#0a1e38,#050e1e);border:1px solid rgba(56,189,248,.55);
+box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(34,211,238,.22);color:#eaf6ff}
+.floatcard b{font-size:12.5px;display:block}
+.floatcard span{font-size:11px;color:#9fd8ff;display:block;margin-top:2px}
+.floatcard .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}
+.floatcard .bar i{display:block;height:100%;width:45%;border-radius:3px;background:var(--fc,#22d3ee);
+box-shadow:0 0 10px var(--fc,#22d3ee);animation:progmove 1.2s ease-in-out infinite alternate}
+#fc-tl{top:54px;left:10px}#fc-tr{top:54px;right:10px}#fc-bl{bottom:10px;left:10px}#fc-br{bottom:10px;right:10px}
+#statcards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.statcard{padding:10px 14px;border-radius:12px;background:linear-gradient(165deg,rgba(13,28,50,.94),rgba(7,15,30,.95));
+border:1px solid #1c3a5e;box-shadow:0 0 18px rgba(14,116,233,.14)}
+.statcard span{font-size:10.5px;letter-spacing:1.2px;color:#7fa8cc;display:block}
+.statcard b{font-size:21px;color:#fff}
+.statcard small{font-size:10.5px;color:#4ade80;display:block}
+.worker{position:absolute;width:62px;height:92px;transform:translate(-50%,-100%);z-index:20;cursor:pointer;transition:filter .2s}
+.worker:hover{filter:brightness(1.3)}
+.worker.sel{filter:drop-shadow(0 0 11px var(--c)) brightness(1.2)}
+.worker .wbadge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:var(--c);color:#06121f;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px var(--c);z-index:5;border:2px solid rgba(255,255,255,.8)}
+.worker .wshadow{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:44px;height:10px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.68),transparent 70%)}
+.worker .figwrap{position:absolute;inset:8px 0 0 0}
 .worker.flip .figwrap{transform:scaleX(-1)}
-.worker svg{width:100%;height:100%;overflow:visible}
-.worker .leg,.worker .arm{transform-box:fill-box}
+.worker svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+.worker .leg,.worker .arm,.worker .tool,.worker .box,.worker .spark{transform-box:fill-box}
 .worker .legL{transform-origin:50% 4%}.worker .legR{transform-origin:50% 4%}
 .worker .armL{transform-origin:50% 6%}.worker .armR{transform-origin:50% 6%}
-@keyframes legA{from{transform:rotate(34deg)}to{transform:rotate(-34deg)}}
-@keyframes legB{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
-@keyframes armA{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
-@keyframes armB{from{transform:rotate(32deg)}to{transform:rotate(-32deg)}}
-@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-.worker.walking .legL{animation:legA .38s ease-in-out infinite alternate}
-.worker.walking .legR{animation:legB .38s ease-in-out infinite alternate}
-.worker.walking .armL{animation:armA .38s ease-in-out infinite alternate}
-.worker.walking .armR{animation:armB .38s ease-in-out infinite alternate}
-.worker.walking .fig{animation:bob .17s ease-in-out infinite alternate}
-@keyframes typeA{from{transform:rotate(-42deg)}to{transform:rotate(-34deg)}}
-@keyframes typeB{from{transform:rotate(-34deg)}to{transform:rotate(-42deg)}}
-.worker.atwork .armL{animation:typeA .28s ease-in-out infinite alternate}
-.worker.atwork .armR{animation:typeB .28s ease-in-out infinite alternate}
-.worker .prog{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;display:none}
+.worker .tool{transform-origin:12% 88%}
+@keyframes legA{from{transform:rotate(36deg)}to{transform:rotate(-36deg)}}
+@keyframes legB{from{transform:rotate(-36deg)}to{transform:rotate(36deg)}}
+@keyframes armA{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+@keyframes armB{from{transform:rotate(34deg)}to{transform:rotate(-34deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
+.worker.walking .legL{animation:legA .36s ease-in-out infinite alternate}
+.worker.walking .legR{animation:legB .36s ease-in-out infinite alternate}
+.worker.walking .armL{animation:armA .36s ease-in-out infinite alternate}
+.worker.walking .armR{animation:armB .36s ease-in-out infinite alternate}
+.worker.walking .fig{animation:bob .16s ease-in-out infinite alternate}
+/* always-on job loops (idle = still working on the build) */
+@keyframes hammerArm{0%{transform:rotate(-88deg)}55%{transform:rotate(-8deg)}70%{transform:rotate(-20deg)}100%{transform:rotate(-88deg)}}
+@keyframes hammerTool{0%{transform:rotate(-30deg)}55%{transform:rotate(38deg)}70%{transform:rotate(20deg)}100%{transform:rotate(-30deg)}}
+.worker.job-hammer .armR{animation:hammerArm .72s ease-in-out infinite}
+.worker.job-hammer .tool{animation:hammerTool .72s ease-in-out infinite}
+.worker.job-hammer .fig{animation:bob .36s ease-in-out infinite alternate}
+@keyframes weldArm{from{transform:rotate(-52deg)}to{transform:rotate(-40deg)}}
+@keyframes sparkF{0%,100%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.25)}36%{opacity:.25;transform:scale(.7)}54%{opacity:1;transform:scale(1.1)}72%{opacity:.4;transform:scale(.8)}}
+.worker.job-weld .armR{animation:weldArm .22s ease-in-out infinite alternate}
+.worker.job-weld .spark{transform-origin:center;animation:sparkF .46s linear infinite}
+.worker.job-weld .fig{animation:bob .5s ease-in-out infinite alternate}
+@keyframes carryBob{from{transform:translateY(0) rotate(-1.6deg)}to{transform:translateY(-4px) rotate(1.6deg)}}
+.worker.job-carry .fig{animation:carryBob .34s ease-in-out infinite alternate}
+.worker.job-carry .legL{animation:legA .34s ease-in-out infinite alternate}
+.worker.job-carry .legR{animation:legB .34s ease-in-out infinite alternate}
+.worker.job-carry .armL,.worker.job-carry .armR{transform:rotate(-72deg)}
+@keyframes cartPush{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.worker.job-cart .fig{animation:cartPush .3s ease-in-out infinite alternate}
+.worker.job-cart .legL{animation:legA .3s ease-in-out infinite alternate}
+.worker.job-cart .legR{animation:legB .3s ease-in-out infinite alternate}
+.worker.job-cart .armL,.worker.job-cart .armR{transform:rotate(-58deg)}
+@keyframes typeA{from{transform:rotate(-64deg)}to{transform:rotate(-50deg)}}
+@keyframes typeB{from{transform:rotate(-50deg)}to{transform:rotate(-64deg)}}
+.worker.job-type .armL{animation:typeA .24s ease-in-out infinite alternate}
+.worker.job-type .armR{animation:typeB .24s ease-in-out infinite alternate}
+.worker.job-type .fig{animation:bob .48s ease-in-out infinite alternate}
+@keyframes scanArm{from{transform:rotate(-96deg)}to{transform:rotate(-58deg)}}
+.worker.job-scan .armR{animation:scanArm 1.1s ease-in-out infinite alternate}
+.worker.job-scan .fig{animation:bob .55s ease-in-out infinite alternate}
+.worker .prog{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;display:none}
 .worker.atwork .prog,.worker.walking .prog{display:block}
 .worker .prog i{display:block;height:100%;width:40%;background:var(--c);border-radius:3px;animation:progmove 1.1s ease-in-out infinite alternate}
 @keyframes progmove{from{margin-left:0}to{margin-left:60%}}
-#chat{flex:none;height:104px;padding:8px 4px 2px}
+
+/* ===== Theme system ===== */
+#themesel{background:rgba(13,28,48,.95);color:#cfe9ff;border:1px solid #1e3a5f;border-radius:10px;padding:7px 8px;font-size:12px;max-width:170px}
+#hudrings{display:none;position:absolute;left:50%;top:46%;width:430px;height:430px;transform:translate(-50%,-50%);z-index:7;pointer-events:none}
+#hudrings i{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(56,189,248,.55);animation:spin 26s linear infinite}
+#hudrings i:nth-child(2){inset:52px;border-style:solid;border-color:rgba(34,211,238,.35);animation:spinr 18s linear infinite}
+#hudrings i:nth-child(3){inset:112px;border-color:rgba(125,211,252,.7);animation:spin 12s linear infinite}
+#hudrings b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;letter-spacing:6px;color:#a5f3fc;text-shadow:0 0 26px #22d3ee}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}
+body[data-theme="2"] #sitewrap{background:radial-gradient(circle at 50% 46%,rgba(14,80,140,.55),rgba(3,10,24,.96) 62%),linear-gradient(180deg,#04101f,#02060f)}
+body[data-theme="2"] #hudrings{display:block}
+body[data-theme="3"] #sitewrap{background:linear-gradient(180deg,#0a1c36 0%,#0d2a4d 44%,#12263f 58%,#0a1424 59%,#0d1b2e 72%,#071222 100%)}
+body[data-theme="3"] #sitewrap::before{content:'';position:absolute;left:0;right:0;top:58%;height:13%;z-index:5;
+background:linear-gradient(180deg,#1b2a3f,#0a1424);border-top:2px solid rgba(250,204,21,.55)}
+body[data-theme="4"] #sitewrap{background:linear-gradient(180deg,#120826 0%,#1b0f3d 42%,#0b1030 70%,#05081c 100%)}
+body[data-theme="4"] #sitewrap::before{content:'';position:absolute;left:0;right:0;bottom:0;height:52%;z-index:5;opacity:.85;
+background:repeating-linear-gradient(90deg,rgba(20,10,50,.95) 0 54px,transparent 54px 74px),
+repeating-linear-gradient(0deg,rgba(250,204,21,.5) 0 3px,transparent 3px 17px),
+linear-gradient(180deg,transparent,#0a0620)}
+body[data-theme="4"] .panel{border-color:#3b2a6e;box-shadow:0 0 22px rgba(168,85,247,.18)}
+body[data-theme="4"] .logo b{color:#c084fc}
+body[data-theme="3"] .panel{border-color:#155e75}
+#chat{flex:none;height:62px;padding:8px 4px 2px}
 .msg{font-size:13px;padding:8px 13px}
 #bar{padding:6px 2px 0}
 #inp{border-radius:14px}
@@ -354,8 +394,9 @@ background:radial-gradient(ellipse at 50% 0%,rgba(34,211,238,.13),rgba(7,17,34,.
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.3</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
+<select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn" data-p="memory">🧠 Memory<span class="ncount" id="c-mem">–</span></button>
 <button class="node navbtn" data-p="skills">🛠️ Skills<span class="ncount" id="c-skl">–</span></button>
 <button class="node navbtn" data-p="soul">❤️ Soul<span class="ncount" id="c-sol">–</span></button>
@@ -372,12 +413,19 @@ PAGE += """<header>
 </aside>
 <section id="center">
 <div id="sitewrap">
-<div id="sitehead"><div class="t">LIVE ACTIVITY <span>● Live</span></div><span id="status">IDLE</span>
+<div id="sitehead"><div><div class="t">LIVE ACTIVITY <span>● Live</span></div><div class="sub2">Agents are building your next project</div></div><span id="status">IDLE</span>
 <span class="spacer"></span><button id="corebtn" onclick="coreBtn()" style="margin:0;padding:6px 16px">▶ START AI</button></div>
-<div id="rooms"></div><div id="road"></div><div id="paths"></div>
-<div id="lounge"><div class="llab">LOUNGE — WAITING</div>
-<div class="bench" style="left:6%"></div><div class="bench" style="left:42%"></div><div class="bench" style="right:6%"></div></div>
-<div id="workers"></div>
+<div class="floatcard" id="fc-tl" style="--fc:#ef4444"><b id="fc-tl-t">Video Agent</b><span id="fc-tl-s">Ready</span><div class="bar"><i></i></div></div>
+<div class="floatcard" id="fc-tr" style="--fc:#06b6d4"><b id="fc-tr-t">Website Agent</b><span id="fc-tr-s">Ready</span><div class="bar"><i></i></div></div>
+<div class="floatcard" id="fc-bl" style="--fc:#22c55e"><b id="fc-bl-t">Excel Agent</b><span id="fc-bl-s">Ready</span><div class="bar"><i></i></div></div>
+<div class="floatcard" id="fc-br" style="--fc:#4ade80"><b>✔ Tasks Completed</b><span id="fc-br-s">0 done</span></div>
+<div id="hudrings"><i></i><i></i><i></i><b>SB</b></div><div id="workers"></div>
+</div>
+<div id="statcards">
+<div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
+<div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
+<div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -398,7 +446,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.3</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -865,40 +913,53 @@ const hh=String(Math.floor(s/3600)).padStart(2,'0'),mm=String(Math.floor(s/60)%6
 el.innerHTML='⏱ Session '+hh+':'+mm+':'+ss+'<br>💬 Messages '+msgCount+'<br>📡 Mode '+vizMode.toUpperCase()+'<br>🔊 '+(speakOn?'VOICE ON':'MUTED');},1000);
 
 
-// ===== SB Agents v7.3: real agent site (rooms, road, lounge, walking workers) =====
+// ===== SB Agents v7.4: construction site, always-working robots =====
 const ROOMS=[['video','VIDEO STUDIO'],['design','DESIGN ROOM'],['website','WEBSITE LAB'],['search','SEARCH ROOM'],['office','OFFICE'],['social','SOCIAL ROOM']];
 let AGMETA=[],AGSTATE={},selectedAgent='',toastT=null;
 window.selectedAgent='';
 function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3400);}
 async function logoutSB(){await fetch('/api/auth/logout',{method:'POST'});location.href='/login';}
-function workerSVG(c){return '<svg viewBox="0 0 60 98">'
-+'<g class="leg legL"><rect x="20" y="52" width="8.5" height="36" rx="4" fill="#2e4464"/><ellipse cx="23" cy="92" rx="8" ry="4" fill="#0a1424"/></g>'
-+'<g class="leg legR"><rect x="31.5" y="52" width="8.5" height="36" rx="4" fill="#22334d"/><ellipse cx="37" cy="92" rx="8" ry="4" fill="#0a1424"/></g>'
-+'<g class="arm armL"><rect x="11" y="34" width="8" height="30" rx="4" fill="'+c+'"/><circle cx="15" cy="67" r="4.6" fill="#e8b48c"/></g>'
-+'<g class="arm armR"><rect x="41" y="34" width="8" height="30" rx="4" fill="'+c+'" opacity=".8"/><circle cx="45" cy="67" r="4.6" fill="#e8b48c"/></g>'
-+'<rect x="17" y="30" width="26" height="26" rx="7" fill="'+c+'"/>'
-+'<rect x="17" y="42" width="26" height="4.5" fill="rgba(255,255,255,.8)"/>'
-+'<rect x="27" y="30" width="6" height="26" fill="rgba(6,18,31,.38)"/>'
-+'<circle cx="30" cy="19" r="11" fill="#f0c297"/>'
-+'<path d="M18 18 a12 12 0 0 1 24 0 z" fill="'+c+'"/>'
-+'<rect x="16.5" y="17" width="27" height="4" rx="2" fill="'+c+'"/>'
-+'<circle cx="25.8" cy="21.5" r="1.6" fill="#12233a"/><circle cx="34.2" cy="21.5" r="1.6" fill="#12233a"/>'
-+'<path d="M26.5 26 q3.5 2.6 7 0" stroke="#12233a" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';}
+const JOBS=['hammer','carry','weld','cart','type','scan'];
+function workerSVG(c,job){
+ let prop='';
+ if(job==='hammer')prop='<g class="tool"><rect x="44" y="38" width="4" height="20" rx="2" fill="#b45309" transform="rotate(24 46 48)"/><rect x="40" y="30" width="15" height="8" rx="2" fill="#94a3b8"/></g>';
+ if(job==='weld')prop='<g class="tool"><rect x="44" y="44" width="16" height="4" rx="2" fill="#64748b" transform="rotate(28 52 46)"/></g><g class="spark"><path d="M62 58 l3-7 M62 58 l8-3 M62 58 l7 4 M62 58 l2 8 M62 58 l-5 6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/><circle cx="62" cy="58" r="3.4" fill="#fff7cc"/></g>';
+ if(job==='carry')prop='<g class="box"><rect x="14" y="34" width="32" height="26" rx="3" fill="#b07a3f"/><rect x="14" y="34" width="32" height="7" fill="#8a5a2b"/><path d="M30 34 v26 M14 47 h32" stroke="#7c4a21" stroke-width="2.4"/></g>';
+ if(job==='cart')prop='<g><rect x="38" y="58" width="30" height="16" rx="3" fill="#334155" stroke="#7dd3fc" stroke-width="1.6"/><rect x="43" y="48" width="20" height="12" rx="2" fill="#b07a3f"/><circle cx="46" cy="78" r="5" fill="#0f172a" stroke="#7dd3fc"/><circle cx="62" cy="78" r="5" fill="#0f172a" stroke="#7dd3fc"/></g>';
+ if(job==='type')prop='<g><rect x="34" y="46" width="26" height="18" rx="2" fill="#0b2538" stroke="#38bdf8" stroke-width="1.8"/><path d="M38 52 h18 M38 57 h13" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round"/></g>';
+ if(job==='scan')prop='<g class="tool"><rect x="46" y="26" width="5" height="18" rx="2" fill="#475569" transform="rotate(-18 48 35)"/><circle cx="53" cy="24" r="5" fill="#a5f3fc"/><circle cx="53" cy="24" r="9" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity=".75"/></g>';
+ return '<svg viewBox="0 0 72 96">'
+ +'<g class="leg legL"><rect x="24" y="60" width="9" height="26" rx="4.5" fill="#26364f"/><ellipse cx="27" cy="89" rx="8.5" ry="4" fill="#0a1424"/></g>'
+ +'<g class="leg legR"><rect x="39" y="60" width="9" height="26" rx="4.5" fill="#1b2940"/><ellipse cx="45" cy="89" rx="8.5" ry="4" fill="#0a1424"/></g>'
+ +'<g class="arm armL"><rect x="13" y="40" width="9" height="27" rx="4.5" fill="'+c+'"/><circle cx="17.5" cy="69" r="5" fill="#334155"/></g>'
+ +'<rect x="20" y="36" width="32" height="29" rx="9" fill="'+c+'" stroke="rgba(2,10,22,.55)" stroke-width="1.6"/>'
+ +'<rect x="40" y="36" width="12" height="29" rx="6" fill="rgba(2,10,22,.28)"/>'
+ +'<rect x="20" y="50" width="32" height="5" fill="rgba(255,255,255,.85)"/>'
+ +'<circle cx="36" cy="45" r="4.6" fill="#e0f2fe"/><circle cx="36" cy="45" r="2.2" fill="#0284c7"/>'
+ +'<g class="arm armR"><rect x="50" y="40" width="9" height="27" rx="4.5" fill="'+c+'" opacity=".88"/><circle cx="54.5" cy="69" r="5" fill="#334155"/></g>'
+ +prop
+ +'<rect x="19" y="8" width="34" height="30" rx="13" fill="'+c+'" stroke="rgba(2,10,22,.55)" stroke-width="1.6"/>'
+ +'<rect x="41" y="8" width="12" height="30" rx="6" fill="rgba(2,10,22,.26)"/>'
+ +'<rect x="23" y="15" width="26" height="17" rx="8" fill="#0a1626"/>'
+ +'<circle cx="31" cy="23.5" r="3.1" fill="#a5f3fc"/><circle cx="41" cy="23.5" r="3.1" fill="#a5f3fc"/>'
+ +'<path d="M31 29.5 q5 3 10 0" stroke="#7dd3fc" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+ +'<path d="M20 13 a17 13 0 0 1 32 0 z" fill="rgba(255,255,255,.28)"/>'
+ +'<rect x="16" y="11" width="40" height="5" rx="2.5" fill="'+c+'"/>'
+ +'<circle cx="36" cy="5" r="3" fill="#fde68a"/></svg>';}
 const W={}; // id -> worker runtime
-function roomCenter(room){const i=ROOMS.findIndex(r=>r[0]===room);return 8.5+i*16.6;}
-function loungeSpot(i){return {x:5.5+i*(89/13),y:96.5};}
-function roomSpot(a){const same=AGMETA.filter(x=>x.room===a.room);const k=same.findIndex(x=>x.id===a.id);
- return {x:roomCenter(a.room)+(k-(same.length-1)/2)*3.2,y:51.5};}
+const SPOTS=[[20,63],[30,72],[40,66],[50,76],[60,68],[70,75],[80,64],[26,84],[38,88],[52,90],[64,86],[76,88],[45,58],[67,57]];
+const WORKSPOTS=[[38,60],[46,64],[54,60],[62,64],[42,70],[58,70],[50,56],[34,66],[66,66],[46,74],[56,74],[50,66],[40,56],[60,56]];
+function loungeSpot(i){const q=SPOTS[i%SPOTS.length];return {x:q[0],y:q[1]};}
+function roomSpot(a){const i=AGMETA.findIndex(x=>x.id===a.id);const q=WORKSPOTS[i%WORKSPOTS.length];return {x:q[0],y:q[1]};}
 function buildSite(){
- document.getElementById('rooms').innerHTML=ROOMS.map(r=>'<div class="room"><div class="rlab">'+r[1]+'</div>'
-  +'<div class="ceil"></div><div class="shelf"></div><div class="mon"></div><div class="desk"></div><div class="chair"></div><div class="plant"></div><div class="door"></div><div class="floor"></div></div>').join('');
- document.getElementById('paths').innerHTML=ROOMS.map(r=>'<div class="path" style="left:'+roomCenter(r[0])+'%"></div>').join('');
  const box=document.getElementById('workers');box.innerHTML='';
- AGMETA.forEach((a,i)=>{const d=document.createElement('div');d.className='worker';d.id='w-'+a.id;
+ AGMETA.forEach((a,i)=>{const d=document.createElement('div');const job=JOBS[i%JOBS.length];
+  d.className='worker job-'+job;d.id='w-'+a.id;
   d.style.setProperty('--c',a.color);d.title=a.name+' — click to hear who I am';
-  d.innerHTML='<div class="wbadge">'+a.badge+'</div><div class="figwrap"><div class="fig">'+workerSVG(a.color)+'</div></div><div class="wshadow"></div><div class="prog"><i></i></div>';
+  const sc=0.78+(SPOTS[i%SPOTS.length][1]-55)/90;d.style.width=(62*sc)+'px';d.style.height=(92*sc)+'px';
+  d.innerHTML='<div class="wbadge">'+a.badge+'</div><div class="figwrap"><div class="fig">'+workerSVG(a.color,job)+'</div></div><div class="wshadow"></div><div class="prog"><i></i></div>';
   d.onclick=()=>selectAgent(a.id,true);box.appendChild(d);
-  const s=loungeSpot(i);W[a.id]={el:d,x:s.x,y:s.y,home:s,queue:[],moving:false,place:'lounge',want:'lounge',arrivedAt:0,meta:a};
+  const sp=loungeSpot(i);W[a.id]={el:d,x:sp.x,y:sp.y,home:sp,queue:[],moving:false,place:'lounge',want:'lounge',arrivedAt:0,meta:a,job:job,patrolDir:1,nextPatrol:Date.now()+1500+i*700};
   place(W[a.id]);});
  renderList();}
 function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.zIndex=10+Math.round(w.y);}
@@ -914,22 +975,29 @@ function stepWorker(w){const target=w.queue[0];
  (function frame(now){const p=Math.min(1,(now-t0)/dur);w.x=x0+dx*p;w.y=y0+dy*p;place(w);
    if(p<1)requestAnimationFrame(frame);else{w.queue.shift();stepWorker(w);}})(t0);}
 function goRoom(w){if(w.place==='room'||w.want==='room'&&w.moving)return;w.want='room';
- const door=roomCenter(w.meta.room),spot=roomSpot(w.meta);
- walkTo(w,[{x:w.x,y:66},{x:door,y:66},{x:spot.x,y:spot.y}],()=>{w.place='room';renderList();});renderList();}
+ const spot=roomSpot(w.meta);
+ walkTo(w,[{x:(w.x+spot.x)/2,y:Math.max(w.y,spot.y)+4},{x:spot.x,y:spot.y}],()=>{w.place='room';renderList();});renderList();}
 function goLounge(w){if(w.place==='lounge'&&!w.moving)return;w.want='lounge';
- const door=roomCenter(w.meta.room);
- walkTo(w,[{x:door,y:66},{x:w.home.x,y:66},{x:w.home.x,y:w.home.y}],()=>{w.place='lounge';renderList();});renderList();}
+ walkTo(w,[{x:(w.x+w.home.x)/2,y:Math.max(w.y,w.home.y)+3},{x:w.home.x,y:w.home.y}],()=>{w.place='lounge';renderList();});renderList();}
+/* idle patrol: carry/cart workers stroll a few steps, then keep working */
+setInterval(()=>{const now=Date.now();
+ for(const id in W){const w=W[id];
+  if(w.moving||w.place!=='lounge'||now<w.nextPatrol||now<(w.holdUntil||0))continue;
+  if(w.job!=='carry'&&w.job!=='cart')continue;
+  w.patrolDir*=-1;const tx=w.home.x+w.patrolDir*5.5;
+  w.nextPatrol=now+5200+Math.random()*2600;
+  walkTo(w,[{x:tx,y:w.home.y+1.2},{x:w.home.x,y:w.home.y}],()=>{w.place='lounge';});}},900);
 function workerStatus(a){const w=W[a.id],st=AGSTATE[a.id]||{};
  if(w&&(w.moving&&w.want==='room'))return 'going';
  if(st.state==='working'||(w&&w.place==='room'))return 'working';
  return 'waiting';}
 function renderList(){const el=document.getElementById('agentlist');if(!el||!AGMETA.length)return;
  el.innerHTML=AGMETA.map(a=>{const s=workerStatus(a),st=AGSTATE[a.id]||{};
-  const lab=s==='working'?'● Working':s==='going'?'● Going':'● Waiting';
+  const lab=s==='working'?'● Working':s==='going'?'● Going':'● Ready';
   return '<div class="agrow'+(selectedAgent===a.id?' sel':'')+'" style="--c:'+a.color+'" onclick="selectAgent(\''+a.id+'\',true)">'
   +'<div class="badge">'+a.badge+'</div><div class="nm"><b>'+a.name+'</b><span>'+(st.done||0)+' done'+(st.failed?' · '+st.failed+' failed':'')+'</span></div>'
   +'<span class="st '+s+'">'+lab+'</span></div>';}).join('');
- document.getElementById('agcount').textContent=AGMETA.filter(a=>workerStatus(a)!=='waiting').length+' active / 14';}
+ document.getElementById('agcount').textContent=AGMETA.length+' Active';}
 function speakAgent(a){try{const synth=window.speechSynthesis;if(!synth)return;synth.cancel();
  const u=new SpeechSynthesisUtterance(a.greeting_bn||a.greeting);u.lang='bn-BD';u.pitch=a.pitch;u.rate=a.rate;
  let vs=synth.getVoices().filter(v=>/^bn/i.test(v.lang));if(!vs.length)vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));
@@ -939,8 +1007,8 @@ function selectAgent(id,speakIt){selectedAgent=id;window.selectedAgent=id;
  const a=AGMETA.find(x=>x.id===id);if(!a)return;
  document.querySelectorAll('.worker').forEach(e=>e.classList.toggle('sel',e.id==='w-'+id));
  inp.placeholder='Give work to '+a.name+'…';inp.focus();renderList();
- if(speakIt){speakAgent(a);add('🤖 '+a.greeting,'jarvis');toast(a.name+' is listening — type or speak your task.');
-   const w=W[id];if(w){w.holdUntil=Date.now()+12000;goRoom(w);}}}
+ const w=W[id];if(w){w.holdUntil=Date.now()+12000;goRoom(w);}
+ if(speakIt){speakAgent(a);add('🤖 '+a.greeting,'jarvis');toast(a.name+' is listening — type or speak your task.');}}
 window.sbOptimistic=function(t){if(selectedAgent&&W[selectedAgent])goRoom(W[selectedAgent]);};
 function drawGraph(events){const c=document.getElementById('graph');if(!c)return;const x=c.getContext('2d');
  const Wd=c.width,H=c.height;x.clearRect(0,0,Wd,H);
@@ -971,6 +1039,12 @@ async function pollAgents(){try{const j=await(await fetch('/api/agents')).json()
    else if(w.place==='room'&&!w.moving&&Date.now()-w.arrivedAt>2200&&Date.now()>(w.holdUntil||0))goLounge(w);}
  renderList();renderFeed(j.events);drawGraph(j.events);
  document.getElementById('totdone').textContent=j.totals.done;
+ document.getElementById('st-done').textContent=j.totals.done;
+ document.getElementById('st-working').textContent=j.totals.working;
+ document.getElementById('fc-br-s').textContent=j.totals.done+' done';
+ for(const [cid,aid] of [['fc-tl','video_agent'],['fc-tr','website_agent'],['fc-bl','excel_agent']]){
+  const st=j.status[aid]||{};const el=document.getElementById(cid+'-s');
+  if(el)el.textContent=st.state==='working'?('Working: '+(st.task||'').slice(0,42)):'Ready — building';}
  document.getElementById('totwork').textContent=j.totals.working;
  document.getElementById('sysbrain').textContent=j.api.label+' · '+j.api.model;
  const apiEl=document.getElementById('sysapi'),net=document.getElementById('net');
@@ -983,6 +1057,22 @@ async function pollAgents(){try{const j=await(await fetch('/api/agents')).json()
  }catch(e){}}
 window.sbPoll=pollAgents;
 pollAgents();setInterval(pollAgents,1500);
+
+/* ===== Theme system: 1 Construction, 2 Jarvis HUD, 3 Glass Office, 4 Neon City.
+   A future imported HTML theme can register as theme 5+ in THEMES. ===== */
+let THEMES={active:'1',names:{'1':'Theme 1 · Construction','2':'Theme 2 · Jarvis HUD','3':'Theme 3 · Glass Office','4':'Theme 4 · Neon City'}};
+function renderThemes(){const sel=document.getElementById('themesel');if(!sel)return;
+ sel.innerHTML=Object.keys(THEMES.names).map(k=>'<option value="'+k+'"'+(k===THEMES.active?' selected':'')+'>'+esc(THEMES.names[k])+'</option>').join('');
+ document.body.dataset.theme=THEMES.active;}
+async function saveThemes(){try{await fetch('/api/theme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(THEMES)});}catch(e){}}
+function setTheme(v){THEMES.active=String(v);renderThemes();saveThemes();toast(THEMES.names[THEMES.active]+' applied');}
+function renameTheme(){const cur=THEMES.names[THEMES.active];
+ const n=prompt('Rename this theme:',cur);if(!n||!n.trim())return;
+ THEMES.names[THEMES.active]=n.trim().slice(0,48);renderThemes();saveThemes();toast('Theme renamed: '+THEMES.names[THEMES.active]);}
+(async()=>{try{const j=await(await fetch('/api/theme')).json();
+ if(j&&j.names){THEMES={active:String(j.active||'1'),names:Object.assign({},THEMES.names,j.names)};}}catch(e){}
+ renderThemes();})();
+
 
 let apiCfg=null;
 async function loadApiSettings(){try{apiCfg=await(await fetch('/api/settings')).json();const el=document.getElementById('apibox');if(!el)return;
@@ -1435,6 +1525,31 @@ def favicon():
         if os.path.isfile(p):
             return send_file(p, mimetype="image/x-icon" if fn.endswith(".ico") else "image/png")
     return "", 404
+@app.get("/api/theme")
+def theme_get():
+    p = os.path.join(os.path.expanduser("~"), ".sb", "theme.json")
+    try:
+        with open(p, encoding="utf-8") as f: return jsonify(json.load(f))
+    except Exception:
+        return jsonify({"active": "1", "names": {}})
+@app.post("/api/theme")
+def theme_save():
+    d = request.get_json(force=True, silent=True) or {}
+    names = {str(k): str(v)[:48] for k, v in (d.get("names") or {}).items() if str(k) in ("1","2","3","4","5")}
+    out = {"active": str(d.get("active") or "1"), "names": names}
+    p = os.path.join(os.path.expanduser("~"), ".sb", "theme.json")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f: json.dump(out, f, ensure_ascii=False)
+    return jsonify({"ok": True})
+@app.get("/assets/scene.jpg")
+def scene_asset():
+    for base in (BASE_DIR, getattr(__import__("sys"), "_MEIPASS", BASE_DIR)):
+        p = os.path.join(base, "assets", "scene.jpg")
+        if os.path.isfile(p):
+            r = send_file(p, mimetype="image/jpeg")
+            r.headers["Cache-Control"] = "public, max-age=86400"
+            return r
+    return "", 404
 @app.get("/login")
 def login_page(): return LOGIN_PAGE
 @app.get("/api/auth/state")
@@ -1827,7 +1942,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.3", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()

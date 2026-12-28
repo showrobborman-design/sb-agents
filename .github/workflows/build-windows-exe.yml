@@ -28,7 +28,7 @@ jobs:
           python -m PyInstaller --onefile --windowed --noconfirm --name SB
           --icon sb.ico --version-file version_info.txt
           --add-data "soul.yaml;." --add-data "sb.ico;." --add-data "sb.png;."
-          --add-data "agents_pkg;agents_pkg"
+          --add-data "agents_pkg;agents_pkg" --add-data "assets;assets"
           --hidden-import api_settings --hidden-import trainer
           --hidden-import auth --hidden-import updater --hidden-import agents
           --hidden-import guardrail --hidden-import features --hidden-import webview
@@ -41,9 +41,9 @@ jobs:
       - name: Publish release with SB.exe
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.3.0
-          name: SB Agents v7.3.0
+          tag_name: v7.4.0
+          name: SB Agents v7.4.0
           body: |
-            SB Agents v7.3.0 — download SB.exe and double-click. No Python, no folder needed.
+            SB Agents v7.4.0 — download SB.exe and double-click. No Python, no folder needed.
             First run: create your account, then add your API key in Settings.
           files: dist/SB.exe
