@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.5 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.6 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.5"
+SB_VERSION = "7.4.6"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.5</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.6</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -431,7 +431,7 @@ body[data-theme="5"] #sitewrap{background:#040b18 url('/assets/scene5.jpg') cent
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.5</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.6</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn" data-p="memory">🧠 Memory<span class="ncount" id="c-mem">–</span></button>
@@ -462,7 +462,7 @@ PAGE += """<header>
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.5</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.6</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -483,7 +483,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.5</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.6</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -1097,7 +1097,7 @@ pollAgents();setInterval(pollAgents,1500);
 
 /* ===== Theme system: 1 Construction, 2 Jarvis HUD, 3 Glass Office, 4 Neon City.
    A theme 5 = ChatGPT Tron HTML in THEMES. ===== */
-let THEMES={active:'1',names:{'1':'Theme 1 · Construction','2':'Theme 2 · Space Station','3':'Theme 3 · Cyber City','4':'Theme 4 · Golden Palace','5':'Theme 5 · Enterprise'}};
+let THEMES={active:'5',names:{'1':'Theme 1 · Construction','2':'Theme 2 · Space Station','3':'Theme 3 · Cyber City','4':'Theme 4 · Golden Palace','5':'Theme 5 · Enterprise'}};
 function renderThemes(){const sel=document.getElementById('themesel');if(!sel)return;
  sel.innerHTML=Object.keys(THEMES.names).map(k=>'<option value="'+k+'"'+(k===THEMES.active?' selected':'')+'>'+esc(THEMES.names[k])+'</option>').join('');
  document.body.dataset.theme=THEMES.active;}
@@ -1110,6 +1110,7 @@ function renameTheme(){const cur=THEMES.names[THEMES.active];
  if(j&&j.names){THEMES={active:String(j.active||'1'),names:Object.assign({},THEMES.names,j.names)};
  const OLD={'Theme 2 · Jarvis HUD':'Theme 2 · Space Station','Theme 3 · Glass Office':'Theme 3 · Cyber City','Theme 4 · Neon City':'Theme 4 · Golden Palace','Theme 5 · ChatGPT Tron':'Theme 5 · Enterprise'};
  for(const k in THEMES.names)if(OLD[THEMES.names[k]])THEMES.names[k]=OLD[THEMES.names[k]];}}catch(e){}
+ if(!localStorage.getItem('sbThemeMainV2')){THEMES.active='5';localStorage.setItem('sbThemeMainV2','1');saveThemes();}
  renderThemes();})();
 
 
@@ -1984,7 +1985,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.5", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4.6", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()
