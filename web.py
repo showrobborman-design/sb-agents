@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SB Agents v7.4.6 — isometric construction site UI, always-working robot agents
+"""SB Agents v7.4.7 — isometric construction site UI, always-working robot agents
 + real agent activity, voice, settings. Run: python web.py -> http://127.0.0.1:5000"""
 import json, os
 
@@ -38,7 +38,7 @@ GREETING = f"Welcome back, {name}! I am SB. Give me a task, or click an agent." 
 import threading as _threading, time as _time, json as _json
 import agents as sb_agents
 import guardrail as sb_guardrail
-SB_VERSION = "7.4.6"
+SB_VERSION = "7.4.7"
 AGENT_META = [
  {"id":"video_agent","name":"Video Agent","badge":"V","color":"#ef4444","room":"video","pitch":0.9,"rate":0.98,
   "greeting":"Hello! I am your Video Agent. I can plan, script and make videos and reels for you. How can I help you?","greeting_bn":"হ্যালো! আমি আপনার ভিডিও এজেন্ট। আমি আপনার জন্য ভিডিও আর রিলের পরিকল্পনা, স্ক্রিপ্ট আর ভিডিও বানাতে পারি। কী করে সাহায্য করতে পারি?"},
@@ -130,7 +130,7 @@ CORE_INFO = {
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SB Agents v7.4.6</title><link rel="icon" href="/favicon.ico">
+<title>SB Agents v7.4.7</title><link rel="icon" href="/favicon.ico">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -394,6 +394,9 @@ body[data-theme="4"] #sitewrap::before{display:none}
 body[data-theme="4"] .panel{border-color:#6d5a1e;box-shadow:0 0 22px rgba(250,204,21,.16)}
 body[data-theme="4"] .logo b{color:#facc15}
 body[data-theme="5"] #sitewrap{background:#040b18 url('/assets/scene5.jpg') center 42%/cover no-repeat}
+
+#city3d{position:absolute;inset:0;z-index:14;pointer-events:none;display:none}
+body[data-theme="3"] #city3d{display:block}
 /* Live traffic in every theme */
 .car{display:block;position:absolute;z-index:15;width:52px;height:20px;pointer-events:none;filter:drop-shadow(0 0 9px var(--cc))}
 .car i{position:absolute;left:4px;right:4px;bottom:3px;height:11px;border-radius:9px 13px 5px 5px;background:linear-gradient(180deg,#dbeafe,var(--cc) 55%,#0b1220)}
@@ -431,7 +434,7 @@ body[data-theme="5"] #sitewrap{background:#040b18 url('/assets/scene5.jpg') cent
 
 PAGE += """<header>
 <div><div class="logo">SB <b>Agents</b></div><div class="sub">AI WORKSPACE</div></div>
-<span class="ver">v7.4.6</span><span class="net" id="net">● Checking…</span>
+<span class="ver">v7.4.7</span><span class="net" id="net">● Checking…</span>
 <span class="spacer"></span>
 <select id="themesel" title="Theme" onchange="setTheme(this.value)"></select><button class="navbtn" onclick="renameTheme()" title="Rename theme">✎ Theme</button>
 <button class="node navbtn" data-p="memory">🧠 Memory<span class="ncount" id="c-mem">–</span></button>
@@ -456,13 +459,13 @@ PAGE += """<header>
 <div class="floatcard" id="fc-tr" style="--fc:#06b6d4"><b id="fc-tr-t">Website Agent</b><span id="fc-tr-s">Ready</span><div class="bar"><i></i></div></div>
 <div class="floatcard" id="fc-bl" style="--fc:#22c55e"><b id="fc-bl-t">Excel Agent</b><span id="fc-bl-s">Ready</span><div class="bar"><i></i></div></div>
 <div class="floatcard" id="fc-br" style="--fc:#4ade80"><b>✔ Tasks Completed</b><span id="fc-br-s">0 done</span></div>
-<div id="hudrings"><i></i><i></i><i></i><b>SB</b></div><div class="car car1"><b></b><i></i></div><div class="car car2"><b></b><i></i></div><div class="car car3"><b></b><i></i></div><div id="workers"></div>
+<div id="hudrings"><i></i><i></i><i></i><b>SB</b></div><canvas id="city3d"></canvas><div class="car car1"><b></b><i></i></div><div class="car car2"><b></b><i></i></div><div class="car car3"><b></b><i></i></div><div id="workers"></div>
 </div>
 <div id="statcards">
 <div class="statcard"><span>ACTIVE WORKERS</span><b id="st-workers">14</b><small>all building</small></div>
 <div class="statcard"><span>TASKS IN PROGRESS</span><b id="st-working">0</b><small>live now</small></div>
 <div class="statcard"><span>TASKS COMPLETED</span><b id="st-done">0</b><small>real count</small></div>
-<div class="statcard"><span>VERSION</span><b>7.4.6</b><small>SB Agents</small></div>
+<div class="statcard"><span>VERSION</span><b>7.4.7</b><small>SB Agents</small></div>
 </div>
 <div id="chat"></div>
 <div id="bar">
@@ -483,7 +486,7 @@ PAGE += """<header>
 <div class="panel"><div class="ptitle"><span>SYSTEM STATUS</span><span id="sysok">●</span></div>
 <div class="sysrow"><span>Main Brain</span><b id="sysbrain">–</b></div>
 <div class="sysrow"><span>API key</span><b id="sysapi">checking…</b></div>
-<div class="sysrow"><span>Version</span><b>7.4.6</b></div></div>
+<div class="sysrow"><span>Version</span><b>7.4.7</b></div></div>
 </aside>
 </main>
 <div id="drawer" hidden><div id="dhead"><span id="dtitle"></span><button id="dx" onclick="closeDrawer()">✕</button></div><div id="dbody"></div></div>
@@ -1114,6 +1117,61 @@ function renameTheme(){const cur=THEMES.names[THEMES.active];
  renderThemes();})();
 
 
+
+/* Cyber City live 3D overlay (Three.js, lazy; image scene is fallback) */
+let city3dOn=false;
+function initCity3D(){
+ if(city3dOn||document.body.dataset.theme!=='3')return;city3dOn=true;
+ const load=()=>{try{
+  const cv=document.getElementById('city3d'),wrap=document.getElementById('sitewrap');
+  const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(48,2,.1,100);cam.position.set(0,4.2,11);cam.lookAt(0,1,0);
+  scene.add(new THREE.AmbientLight(0x88ccff,.9));
+  const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,6);scene.add(dl);
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.16,roughness:.35,metalness:.5});
+  function car(color,z,speed,dir){
+   const g=new THREE.Group();
+   const body=new THREE.Mesh(new THREE.BoxGeometry(1.5,.32,.62),mat(color));body.position.y=.28;g.add(body);
+   const cab=new THREE.Mesh(new THREE.BoxGeometry(.72,.3,.55),mat(0x9be7ff));cab.position.set(-.05,.56,0);g.add(cab);
+   [[-.5,-.32],[.5,-.32],[-.5,.32],[.5,.32]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.1,14),mat(0x111827));w.rotation.x=Math.PI/2;w.position.set(p[0],.15,p[1]);g.add(w);});
+   const beam=new THREE.Mesh(new THREE.ConeGeometry(.28,1.6,14,1,true),new THREE.MeshBasicMaterial({color:0xfef9c3,transparent:true,opacity:.28}));
+   beam.rotation.z=Math.PI/2*dir;beam.position.set(dir*1.4,.3,0);g.add(beam);
+   g.scale.setScalar(.55);g.position.set(dir>0?-9:9,-.9,z);if(dir<0)g.rotation.y=Math.PI;scene.add(g);
+   return{g,speed:speed*dir};}
+  const cars=[car(0x22d3ee,2.6,2.6,1),car(0xe879f9,1.4,2.0,-1),car(0xfacc15,3.6,3.4,1)];
+  function robot(color,x,z){
+   const g=new THREE.Group();
+   const body=new THREE.Mesh((THREE.CapsuleGeometry?new THREE.CapsuleGeometry(.26,.4,4,10):new THREE.SphereGeometry(.34,14,12)),mat(color));body.position.y=.85;g.add(body);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),mat(color));head.position.y=1.5;g.add(head);
+   const visor=new THREE.Mesh(new THREE.BoxGeometry(.38,.16,.06),mat(0x06121f));visor.position.set(0,1.52,.27);g.add(visor);
+   const legs=[];[-.14,.14].forEach(off=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,.55,8),mat(color));l.geometry.translate(0,-.27,0);l.position.set(off,.55,0);g.add(l);legs.push(l);});
+   const arms=[];[-.38,.38].forEach(off=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.5,8),mat(color));a.geometry.translate(0,-.24,0);a.position.set(off,1.08,0);g.add(a);arms.push(a);});
+   g.scale.setScalar(.62);g.position.set(x,-.7,z);scene.add(g);return{g,legs,arms,ph:Math.random()*6};}
+  const bots=[robot(0x38bdf8,-3.4,.4),robot(0xf472b6,3.2,.2),robot(0x4ade80,.6,-.4),robot(0xfacc15,-1.2,.9)];
+  const pts=new THREE.BufferGeometry();const N=260,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*18;pos[i*3+1]=Math.random()*6;pos[i*3+2]=(Math.random()-.5)*6;}
+  pts.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(pts,new THREE.PointsMaterial({color:0x67e8f9,size:.05,transparent:true,opacity:.85})));
+  let last=performance.now();
+  (function tick(now){
+   requestAnimationFrame(tick);
+   if(document.body.dataset.theme!=='3')return;
+   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+   const w=wrap.clientWidth,h=wrap.clientHeight;
+   if(cv.width!==w||cv.height!==h){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+   cars.forEach(c=>{c.g.position.x+=c.speed*dt;if(c.g.position.x>10)c.g.position.x=-10;if(c.g.position.x<-10)c.g.position.x=10;c.g.position.y=-.9+Math.abs(Math.sin(t*9+c.speed))*0.02;});
+   bots.forEach((b,i)=>{const s=Math.sin(t*5+b.ph);b.legs[0].rotation.x=s*.8;b.legs[1].rotation.x=-s*.8;b.arms[0].rotation.x=-s*.7;b.arms[1].rotation.x=s*.7;b.g.position.y=-.7+Math.abs(Math.cos(t*5+b.ph))*.05;b.g.position.x+=Math.sin(t*.35+b.ph)*dt*.35;});
+   renderer.render(scene,cam);
+  })(last);
+ }catch(e){console.log('3D fallback',e);}};
+ if(window.THREE)load();
+ else{const sc=document.createElement('script');sc.src='/assets/three.min.js';sc.onload=load;sc.onerror=()=>console.log('Three.js offline, image scene fallback');document.head.appendChild(sc);}
+}
+const _setTheme=setTheme;setTheme=function(v){_setTheme(v);initCity3D();};
+setTimeout(initCity3D,800);
+
 let apiCfg=null;
 async function loadApiSettings(){try{apiCfg=await(await fetch('/api/settings')).json();const el=document.getElementById('apibox');if(!el)return;
 let h='<div class="phead2">🔑 API SETTINGS — choose your Main Brain</div>';
@@ -1584,12 +1642,12 @@ def theme_save():
     return jsonify({"ok": True})
 @app.get("/assets/<name>")
 def scene_asset(name):
-    if name not in ("scene.jpg","scene2.jpg","scene3.jpg","scene4.jpg","scene5.jpg"):
+    if name not in ("scene.jpg","scene2.jpg","scene3.jpg","scene4.jpg","scene5.jpg","three.min.js"):
         return "", 404
     for base in (BASE_DIR, getattr(__import__("sys"), "_MEIPASS", BASE_DIR)):
         p = os.path.join(base, "assets", name)
         if os.path.isfile(p):
-            r = send_file(p, mimetype="image/jpeg")
+            r = send_file(p, mimetype="text/javascript" if name.endswith(".js") else "image/jpeg")
             r.headers["Cache-Control"] = "public, max-age=86400"
             return r
     return "", 404
@@ -1985,7 +2043,7 @@ if __name__ == "__main__":
         try:
             import webview
             threading.Thread(target=lambda: app.run(host="0.0.0.0", port=5000, threaded=True), daemon=True).start()
-            window = webview.create_window("SB Agents v7.4.6", "http://127.0.0.1:5000", width=1440, height=900)
+            window = webview.create_window("SB Agents v7.4.7", "http://127.0.0.1:5000", width=1440, height=900)
             def _show():
                 try:
                     window.show()
